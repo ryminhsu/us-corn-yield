@@ -2,8 +2,6 @@
 
 Forecasts of final corn grain yield for about a thousand counties in twelve Corn Belt states, issued four times during the growing season, built from public USDA and NASA data.
 
-**Interactive results:** https://ryminhsu.github.io/us-corn-yield/
-
 ![County errors](figures/map_error.png)
 
 ## The task
