@@ -1,0 +1,390 @@
+<title>Corn Yield Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --paper: #F1F4F3;
+  --surface: #FFFFFF;
+  --ink: #16222B;
+  --muted: #5E6A72;
+  --rule: #D7DDDB;
+  --xgb: #2A78D6;
+  --nn: #EB6834;
+  --blend: #1BAF7A;
+  --trend: #98A2A7;
+  --seq-lo: #F3EBC8;
+  --seq-mid: #9CC36B;
+  --seq-hi: #1F5E3A;
+  --div-lo: #B4452F;
+  --div-mid: #ECEBE6;
+  --div-hi: #2F6DAE;
+  --map-off: #E6EAE8;
+  --state-line: #5E6A72;
+  --good: #2F7A4B;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0E1418; --surface: #151D22; --ink: #E3E8E9; --muted: #93A0A7; --rule: #26323A;
+    --xgb: #3987E5; --nn: #D95926; --blend: #199E70; --trend: #6C787E;
+    --seq-lo: #4A5236; --seq-mid: #6E9A44; --seq-hi: #CFE6A2;
+    --div-lo: #E07A5F; --div-mid: #222B30; --div-hi: #6FA8E0;
+    --map-off: #1B2429; --state-line: #93A0A7; --good: #7BC496;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0E1418; --surface: #151D22; --ink: #E3E8E9; --muted: #93A0A7; --rule: #26323A;
+  --xgb: #3987E5; --nn: #D95926; --blend: #199E70; --trend: #6C787E;
+  --seq-lo: #4A5236; --seq-mid: #6E9A44; --seq-hi: #CFE6A2;
+  --div-lo: #E07A5F; --div-mid: #222B30; --div-hi: #6FA8E0;
+  --map-off: #1B2429; --state-line: #93A0A7; --good: #7BC496;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px; margin: 0;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 28px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-stretch: 112%; font-weight: 750; font-size: clamp(26px, 4vw, 40px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; max-width: 70ch; color: var(--muted); }
+.stats { display: flex; flex-wrap: wrap; gap: 10px 32px; padding-top: 6px; }
+.stat { display: grid; gap: 0; }
+.stat b { font-family: var(--display); font-stretch: 110%; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 18px; min-width: 0; }
+h2 { font-family: var(--display); font-stretch: 108%; font-weight: 650; font-size: 17px; margin: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; margin-bottom: 10px; }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+.main { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; }
+.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 900px) { .main, .duo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  #map { height: 330px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .stat b { font-size: 22px; }
+}
+#map { height: 440px; }
+#history { height: 330px; }
+#issue, #years { height: 260px; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ctl-rows { display: grid; gap: 8px; margin-bottom: 8px; }
+.ctl-label { font-size: 12px; color: var(--muted); min-width: 64px; }
+.chip {
+  font: 500 13px var(--body); color: var(--ink); background: transparent; border: 1px solid var(--rule);
+  border-radius: 999px; padding: 4px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+}
+.chip[aria-pressed="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.chip:focus-visible { outline: 2px solid var(--xgb); outline-offset: 2px; }
+.chip i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+.chip[aria-pressed="false"] i { opacity: .35; }
+.county-name { font-family: var(--display); font-stretch: 108%; font-weight: 650; }
+.county-facts { font-size: 13px; color: var(--muted); margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-weight: 600; font-size: 12px; color: var(--muted); letter-spacing: .03em; }
+td.best { font-weight: 650; color: var(--good); }
+td.num { font-family: var(--mono); font-size: 13px; }
+tr.total td { font-weight: 600; }
+.group { border-left: 1px solid var(--rule); }
+footer { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px 40px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 20px; }
+footer h3 { font-family: var(--display); font-stretch: 108%; font-size: 14px; color: var(--ink); margin: 0 0 6px; font-weight: 650; }
+footer ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+footer a { color: var(--xgb); }
+@media (max-width: 700px) { footer { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">US Corn Belt · in-season county yield forecast</div>
+    <h1>Corn yield by county, forecast while the crop is still in the field</h1>
+    <p class="lede">Forecasts of final county corn grain yield are issued on 1 June, 1 July, 1 August and 1 September, using only the weather up to that day and yields from earlier years. Results below are for <span id="test-period"></span>, years the models never saw during training or tuning. The headline model was picked on <span id="val-period"></span>, before looking at the test years.</p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <section class="main">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="map-title"></h2>
+        <p class="note">Click a county.</p>
+      </div>
+      <div class="ctl-rows">
+        <div class="controls" id="ctl-year"><span class="ctl-label">Year</span></div>
+        <div class="controls" id="ctl-issue"><span class="ctl-label">Issued</span></div>
+        <div class="controls" id="ctl-view"><span class="ctl-label">Show</span></div>
+        <div class="controls" id="ctl-model"><span class="ctl-label">Model</span></div>
+      </div>
+      <div id="map" role="img" aria-label="County map of corn yield forecasts"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2><span class="county-name" id="county-title"></span></h2>
+        <p class="note" id="county-note"></p>
+      </div>
+      <p class="county-facts" id="county-facts"></p>
+      <div id="history" role="img" aria-label="Yield history and forecasts for the selected county"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Scores on the test years</h2>
+      <p class="note">All counties and test years pooled. Lower is better, except R². Green marks the best model in each row.</p>
+    </div>
+    <div class="table-wrap"><table id="scores"></table></div>
+  </section>
+
+  <section class="duo">
+    <div class="panel">
+      <div class="panel-head"><h2>Error by issue date</h2><p class="note">RMSE, bu/acre. Band: GRU seed spread (± 1 SD).</p></div>
+      <div id="issue" role="img" aria-label="Forecast error by issue date"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Error by test year</h2><p class="note" id="years-note"></p></div>
+      <div id="years" role="img" aria-label="Forecast error by test year"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div>
+      <h3>Method</h3>
+      <ul>
+        <li><b>County trend</b> is the reference: a Theil-Sen line through the county's yields in earlier years, extended to the target year.</li>
+        <li><b>XGBoost</b> predicts the departure from trend from season-to-date weather features (growing degree days, heat above 30 °C, rain, vapour pressure deficit, radiation, monthly and silking-window summaries), the trend value and county history. One model per issue date.</li>
+        <li><b>GRU</b>: one recurrent network reads the weather in quarter-month steps from 1 April and gives a forecast at each issue date, with county and state embeddings. Shown as the mean of <span id="n-seeds"></span> training runs.</li>
+        <li>Training years <span id="train-period"></span>, validation (early stopping and settings) <span id="val-period-2"></span>, test <span id="test-period-2"></span>.</li>
+        <li>Weather is NASA POWER reanalysis on a 0.5° × 0.625° grid, one cell per county centroid. It is observed weather up to the issue date, so nothing is forecast about the rest of the season.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Data and code</h3>
+      <ul>
+        <li>Yields: <a href="https://quickstats.nass.usda.gov/" target="_blank" rel="noopener">USDA NASS Quick Stats</a>, county corn grain yield, bu/acre.</li>
+        <li>Weather: <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> daily point API.</li>
+        <li>Boundaries: <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html" target="_blank" rel="noopener">US Census cartographic boundary files</a>.</li>
+        <li>Code: <a href="https://github.com/ryminhsu/us-corn-yield" target="_blank" rel="noopener">github.com/ryminhsu/us-corn-yield</a></li>
+        <li>Han Xu, Brisbane</li>
+      </ul>
+    </div>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>/*DATA*/</script>
+<script>/*GEO*/</script>
+<script>
+(function () {
+  const D = window.CORN, ISSUES = ["jun", "jul", "aug", "sep"], MODELS = ["trend", "xgb", "nn", "blend"];
+  const SHORT = { trend: "Trend", xgb: "XGBoost", nn: "GRU", blend: "Average" };
+  const years = D.test_years;
+  const state = { year: D.worst_year, issue: "aug", view: "pred", model: D.best, fips: null };
+  const DISPLAY = '"Archivo", "Helvetica Neue", Arial, sans-serif', BODY = '"Public Sans", "Helvetica Neue", Arial, sans-serif';
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim();
+  const fmt = (x, d = 1) => x == null ? "–" : (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pyIdx = y => D.pred_years.indexOf(y), hyIdx = y => D.hist_years.indexOf(y);
+  const $ = id => document.getElementById(id);
+
+  echarts.registerMap("corn", window.CORN_GEO);
+  const charts = {};
+  ["map", "history", "issue", "years"].forEach(id => charts[id] = echarts.init($(id), null, { renderer: "canvas" }));
+  addEventListener("resize", () => Object.values(charts).forEach(c => c.resize()));
+
+  const P = D.periods, span = a => a[0] === a[1] ? String(a[0]) : a[0] + " to " + a[1];
+  $("test-period").textContent = $("test-period-2").textContent = span(P.test);
+  $("val-period").textContent = $("val-period-2").textContent = span(P.val);
+  $("train-period").textContent = span(P.train);
+  $("n-seeds").textContent = D.seeds.all.n;
+
+  // default county: McLean County, Illinois, the largest corn producer by area; else the first one
+  state.fips = D.counties["17113"] ? "17113" : Object.keys(D.counties)[0];
+
+  // summary strip
+  const T = D.metrics.test, B = D.best;
+  const gain = (1 - T.all[B].rmse / T.all.trend.rmse) * 100;
+  $("stats").innerHTML = [
+    [fmt(T.aug[B].rmse) + " bu/ac", "RMSE of 1 Aug forecasts (" + D.labels[B] + ")"],
+    [fmt(gain, 0) + "%", "lower error than the county trend, all issue dates"],
+    [fmt(T.jun[B].rmse) + " → " + fmt(T.sep[B].rmse), "RMSE from 1 Jun to 1 Sep"],
+    [Object.keys(D.counties).length.toLocaleString("en-US"), "counties in " + Object.keys(D.states).length + " states"],
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+
+  // controls
+  function chips(host, items, key, onPick) {
+    items.forEach(([v, label, color]) => {
+      const b = document.createElement("button"); b.className = "chip"; b.dataset.k = key; b.dataset.v = v;
+      b.innerHTML = (color ? `<i style="background:var(--${color})"></i>` : "") + label;
+      b.onclick = () => { state[key] = typeof state[key] === "number" ? +v : v; onPick(); };
+      $(host).appendChild(b);
+    });
+  }
+  chips("ctl-year", years.map(y => [y, String(y)]), "year", () => { drawMap(); drawHistory(); sync(); });
+  chips("ctl-issue", ISSUES.map(i => [i, D.issues[i]]), "issue", () => { drawMap(); drawHistory(); drawYears(); sync(); });
+  chips("ctl-view", [["pred", "Forecast"], ["actual", "Actual"], ["error", "Error"]], "view", () => { drawMap(); sync(); });
+  chips("ctl-model", MODELS.map(m => [m, SHORT[m], m]), "model", () => { drawMap(); drawHistory(); sync(); });
+  function sync() {
+    document.querySelectorAll(".chip[data-k]").forEach(b => b.setAttribute("aria-pressed", String(state[b.dataset.k]) === b.dataset.v));
+    $("ctl-model").style.opacity = state.view === "actual" ? .45 : 1;
+  }
+
+  const axisStyle = () => ({
+    axisLine: { lineStyle: { color: css("rule") } }, axisTick: { show: false },
+    axisLabel: { color: css("muted"), fontFamily: BODY, fontSize: 11 },
+    splitLine: { lineStyle: { color: css("rule"), opacity: .6 } },
+  });
+  const tip = () => ({ backgroundColor: css("surface"), borderColor: css("rule"), textStyle: { color: css("ink"), fontFamily: BODY, fontSize: 12 } });
+
+  // fixed colour range for yields across all test years, so years compare
+  const allYields = [];
+  for (const f in D.actual) years.forEach(y => { const v = D.actual[f][hyIdx(y)]; if (v != null) allYields.push(v); });
+  allYields.sort((a, b) => a - b);
+  const q = p => allYields[Math.floor(p * (allYields.length - 1))];
+  const YLO = Math.floor(q(0.03) / 10) * 10, YHI = Math.ceil(q(0.97) / 10) * 10, ELIM = 40;
+
+  function cell(f) {
+    const a = D.actual[f][hyIdx(state.year)], p = D.pred[state.model][state.issue][f][pyIdx(state.year)];
+    return { a, p, e: a != null && p != null ? p - a : null };
+  }
+
+  function drawMap() {
+    const v = state.view, yr = state.year;
+    $("map-title").textContent = v === "actual" ? `Actual yield, ${yr}` :
+      v === "pred" ? `${SHORT[state.model]} forecast for ${yr}, issued ${D.issues[state.issue]}` :
+      `${SHORT[state.model]} error, ${yr}, issued ${D.issues[state.issue]}`;
+    const data = Object.keys(D.counties).map(f => {
+      const c = cell(f), val = v === "actual" ? c.a : v === "pred" ? (c.a == null ? null : c.p) : c.e;
+      return { name: f, value: val == null ? NaN : val };
+    });
+    const vm = v === "error"
+      ? { min: -ELIM, max: ELIM, text: ["+" + ELIM + " too high", "−" + ELIM + " too low"],
+          inRange: { color: [css("div-hi"), css("div-mid"), css("div-lo")] } }
+      : { min: YLO, max: YHI, text: [YHI + " bu/ac", String(YLO)], inRange: { color: [css("seq-lo"), css("seq-mid"), css("seq-hi")] } };
+    charts.map.setOption({
+      animation: false,
+      tooltip: { ...tip(), formatter: p => {
+        const f = p.name, c = cell(f), n = D.counties[f];
+        if (!n) return "";
+        const head = `<b>${n[0]}, ${n[1]}</b><br>`;
+        if (c.a == null) return head + `No published yield for ${state.year}`;
+        return head + `Actual ${fmt(c.a)} bu/ac<br>${SHORT[state.model]} (${D.issues[state.issue]}) ${fmt(c.p)}<br>Error ${c.e > 0 ? "+" : ""}${fmt(c.e)}`;
+      } },
+      visualMap: { type: "continuous", ...vm, calculable: false, orient: "horizontal", left: "center", bottom: 0,
+        itemWidth: 10, itemHeight: 160, textStyle: { color: css("muted"), fontFamily: BODY, fontSize: 11 },
+        seriesIndex: 0, outOfRange: { color: css("map-off") } },
+      geo: { map: "corn", roam: false, aspectScale: 0.78, left: 4, right: 4, top: 4, bottom: 44,
+        itemStyle: { areaColor: css("map-off"), borderColor: css("surface"), borderWidth: 0.3 },
+        emphasis: { label: { show: false }, itemStyle: { borderColor: css("ink"), borderWidth: 1 } }, select: { disabled: true } },
+      series: [
+        { type: "map", geoIndex: 0, data },
+        { type: "lines", coordinateSystem: "geo", polyline: true, silent: true, z: 3,
+          lineStyle: { color: css("state-line"), width: 0.8, opacity: .8 }, data: window.CORN_STATES.map(c => ({ coords: c })) },
+        { type: "lines", coordinateSystem: "geo", polyline: true, silent: true, z: 4,
+          lineStyle: { color: css("ink"), width: 2 }, data: selectedOutline() },
+      ],
+    }, true);
+  }
+  function selectedOutline() {
+    const feat = window.CORN_GEO.features.find(f => f.properties.name === state.fips);
+    if (!feat) return [];
+    const g = feat.geometry, polys = g.type === "MultiPolygon" ? g.coordinates : [g.coordinates];
+    return polys.map(p => ({ coords: p[0] }));
+  }
+  charts.map.on("click", p => { if (D.counties[p.name]) { state.fips = p.name; drawMap(); drawHistory(); } });
+
+  function drawHistory() {
+    const f = state.fips, n = D.counties[f];
+    $("county-title").textContent = `${n[0]} County, ${D.states[n[1]]}`;
+    $("county-note").textContent = `bu/acre, forecasts issued ${D.issues[state.issue]}`;
+    const c = cell(f);
+    $("county-facts").textContent = c.a == null ? `No published yield for ${state.year}.` :
+      `${state.year}: actual ${fmt(c.a)} bu/ac, ${SHORT[state.model]} forecast ${fmt(c.p)} (${c.e > 0 ? "+" : ""}${fmt(c.e)}).`;
+    const H = D.hist_years, pts = arr => H.map((y, i) => [y, arr[i]]);
+    const series = [
+      { name: "Actual", type: "line", data: pts(D.actual[f]), connectNulls: false, symbol: "circle", symbolSize: 5,
+        lineStyle: { color: css("ink"), width: 2 }, itemStyle: { color: css("ink") }, z: 5 },
+      { name: "County trend", type: "line", data: pts(D.trend[f]), showSymbol: false,
+        lineStyle: { color: css("trend"), width: 1.5, type: "dashed" }, itemStyle: { color: css("trend") } },
+    ];
+    ["xgb", "nn", "blend"].forEach(m => series.push({
+      name: D.labels[m] === "XGBoost + GRU average" ? "Average" : D.labels[m], type: "line",
+      data: D.pred_years.map((y, i) => [y, D.pred[m][state.issue][f][i]]), symbol: "circle", symbolSize: 8,
+      lineStyle: { color: css(m), width: m === state.model ? 2 : 1.2, opacity: m === state.model ? 1 : .55 },
+      itemStyle: { color: css(m), borderColor: css("surface"), borderWidth: 2, opacity: m === state.model ? 1 : .55 },
+    }));
+    charts.history.setOption({
+      animation: false, grid: { left: 40, right: 12, top: 40, bottom: 28 },
+      legend: { type: "scroll", top: 0, left: 0, right: 0, pageIconSize: 10, pageTextStyle: { color: css("muted") }, itemWidth: 14, itemHeight: 3, textStyle: { color: css("muted"), fontFamily: BODY, fontSize: 11 } },
+      tooltip: { ...tip(), trigger: "axis", valueFormatter: v => v == null ? "–" : fmt(v) + " bu/ac" },
+      xAxis: { type: "value", min: H[0], max: H[H.length - 1], interval: 5, ...axisStyle(), splitLine: { show: false },
+        axisLabel: { ...axisStyle().axisLabel, formatter: v => String(v) },
+        axisPointer: { label: { formatter: p => String(Math.round(p.value)) } } },
+      yAxis: { type: "value", scale: true, ...axisStyle() },
+      series: [...series, { type: "line", data: [], markArea: { silent: true, itemStyle: { color: css("rule"), opacity: .35 },
+        label: { show: true, position: "insideTop", color: css("muted"), fontSize: 10, fontFamily: BODY },
+        data: [[{ xAxis: P.test[0] - 0.5, name: "test" }, { xAxis: P.test[1] + 0.5 }]] } }],
+    }, true);
+  }
+
+  function drawTable() {
+    const cols = [["rmse", "RMSE bu/ac", 1], ["rrmse", "Relative RMSE %", 1], ["r2_anom", "R² of anomaly", 2]];
+    let h = "<thead><tr><th>Issued</th>" + cols.map(([, l]) => `<th class="group" colspan="4">${l}</th>`).join("") + "</tr><tr><th></th>" +
+      cols.map(() => MODELS.map((m, i) => `<th${i === 0 ? ' class="group"' : ""}>${SHORT[m]}</th>`).join("")).join("") + "</tr></thead><tbody>";
+    [...ISSUES, "all"].forEach(i => {
+      const M = T[i];
+      h += `<tr class="${i === "all" ? "total" : ""}"><td>${i === "all" ? "All four" : D.issues[i]}</td>`;
+      cols.forEach(([k, , d]) => {
+        const vals = MODELS.map(m => M[m][k]);
+        const best = k === "r2_anom" ? Math.max(...vals) : Math.min(...vals);
+        MODELS.forEach((m, j) => h += `<td class="num${M[m][k] === best ? " best" : ""}${j === 0 ? " group" : ""}">${fmt(M[m][k], d)}</td>`);
+      });
+      h += "</tr>";
+    });
+    $("scores").innerHTML = h + "</tbody>";
+  }
+
+  function drawIssue() {
+    const S = D.seeds, cats = ISSUES.map(i => D.issues[i]);
+    charts.issue.setOption({
+      animation: false, grid: { left: 40, right: 12, top: 34, bottom: 28 },
+      legend: { type: "scroll", top: 0, left: 0, right: 0, pageIconSize: 10, pageTextStyle: { color: css("muted") }, itemWidth: 14, itemHeight: 3, textStyle: { color: css("muted"), fontFamily: BODY, fontSize: 11 } },
+      tooltip: { ...tip(), trigger: "axis", valueFormatter: v => v == null ? "–" : fmt(v, 2) },
+      xAxis: { type: "category", data: cats, boundaryGap: ["8%", "8%"], ...axisStyle(), splitLine: { show: false } },
+      yAxis: { type: "value", min: v => Math.floor((v.min - 1) / 2) * 2, max: v => Math.ceil((v.max + 1) / 2) * 2, interval: 2, ...axisStyle() },
+      series: [
+        { type: "line", stack: "band", data: ISSUES.map(i => S[i].mean - S[i].sd), lineStyle: { opacity: 0 }, showSymbol: false, silent: true, tooltip: { show: false } },
+        { type: "line", stack: "band", data: ISSUES.map(i => 2 * S[i].sd), lineStyle: { opacity: 0 }, showSymbol: false, silent: true,
+          areaStyle: { color: css("nn"), opacity: .18 }, tooltip: { show: false } },
+        ...MODELS.map(m => ({ name: SHORT[m], type: "line", data: ISSUES.map(i => T[i][m].rmse), symbol: "circle", symbolSize: 8,
+          lineStyle: { color: css(m), width: 2, type: m === "trend" ? "dashed" : "solid" },
+          itemStyle: { color: css(m), borderColor: css("surface"), borderWidth: 2 } })),
+      ],
+    }, true);
+  }
+
+  function drawYears() {
+    $("years-note").textContent = `RMSE, bu/acre, issued ${D.issues[state.issue]}.`;
+    charts.years.setOption({
+      animation: false, grid: { left: 40, right: 12, top: 34, bottom: 28 },
+      legend: { type: "scroll", top: 0, left: 0, right: 0, pageIconSize: 10, pageTextStyle: { color: css("muted") }, itemWidth: 10, itemHeight: 10, textStyle: { color: css("muted"), fontFamily: BODY, fontSize: 11 } },
+      tooltip: { ...tip(), trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: v => fmt(v) },
+      xAxis: { type: "category", data: years.map(String), ...axisStyle(), splitLine: { show: false } },
+      yAxis: { type: "value", min: 0, ...axisStyle() },
+      series: MODELS.map(m => ({ name: SHORT[m], type: "bar", barGap: "12%", barMaxWidth: 16,
+        data: years.map(y => D.by_year[y][state.issue][m]), itemStyle: { color: css(m), borderRadius: [3, 3, 0, 0] } })),
+    }, true);
+  }
+
+  function drawAll() { drawMap(); drawHistory(); drawTable(); drawIssue(); drawYears(); sync(); }
+  drawAll();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+  new MutationObserver(drawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>

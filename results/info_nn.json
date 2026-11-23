@@ -1,0 +1,62 @@
+[
+  {
+    "grid": [
+      {
+        "hidden": 64,
+        "dropout": 0.2,
+        "lr": 0.001,
+        "weight_decay": 0.001,
+        "county_drop": 0.1,
+        "val_rmse": 16.96
+      },
+      {
+        "hidden": 64,
+        "dropout": 0.3,
+        "lr": 0.0003,
+        "weight_decay": 0.01,
+        "county_drop": 0.3,
+        "val_rmse": 17.16
+      },
+      {
+        "hidden": 32,
+        "dropout": 0.3,
+        "lr": 0.001,
+        "weight_decay": 0.01,
+        "county_drop": 0.3,
+        "val_rmse": 17.34
+      }
+    ],
+    "chosen": {
+      "hidden": 64,
+      "dropout": 0.2,
+      "lr": 0.001,
+      "weight_decay": 0.001,
+      "county_drop": 0.1
+    }
+  },
+  {
+    "seed": 0,
+    "val_rmse_mean_over_issues": 16.96,
+    "epochs": 19
+  },
+  {
+    "seed": 1,
+    "val_rmse_mean_over_issues": 17.1,
+    "epochs": 19
+  },
+  {
+    "seed": 2,
+    "val_rmse_mean_over_issues": 17.4,
+    "epochs": 19
+  },
+  {
+    "seed": 3,
+    "val_rmse_mean_over_issues": 17.06,
+    "epochs": 19
+  },
+  {
+    "seed": 4,
+    "val_rmse_mean_over_issues": 16.83,
+    "epochs": 20
+  }
+]
